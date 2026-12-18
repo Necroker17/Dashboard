@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { captureProviderToken } from '../lib/googleCalendar'
+import { useToast } from '../components/Toast'
 
 const Ctx = createContext(null)
 export const useDashboard = () => useContext(Ctx)
@@ -18,6 +19,7 @@ export function DashboardProvider({ children }) {
   const [authReady, setAuthReady] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [profile, setProfile] = useState(null)
+  const [areas, setAreas] = useState([])
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [goals, setGoals] = useState([])
@@ -28,6 +30,10 @@ export function DashboardProvider({ children }) {
   const [categories, setCategories] = useState([])
   const [aiSessions, setAiSessions] = useState([])
   const [loading, setLoading] = useState(true)
+  const notify = useToast()
+  // Un doble clic en la papelera lanzaba dos DELETE de la misma tarea y dos
+  // avisos de «Deshacer»; el segundo restauraba una fila que ya existía.
+  const deletingTasks = useRef(new Set())
 
   // Auth. Keep the user object identity stable across token refreshes so the
   // loader below doesn't re-run and tear the whole tree down every hour.
@@ -77,11 +83,13 @@ export function DashboardProvider({ children }) {
         supabase.from('ai_sessions').select('*').order('created_at', { ascending: false }).limit(20),
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('objectives').select('*').order('created_at', { ascending: false }),
+        supabase.from('areas').select('*').order('position').order('created_at'),
       ])
       const [
         { data: p }, { data: t }, { data: g },
         { data: h }, { data: hh }, { data: ce },
         { data: cats }, { data: sess }, { data: prof }, { data: objs },
+        { data: ars },
       ] = results
 
       // Don't swallow failures: an RLS rejection or a network blip used to look
@@ -99,10 +107,34 @@ export function DashboardProvider({ children }) {
       setAiSessions(sess || [])
       setProfile(prof || null)
       setObjectives(objs || [])
+      setAreas(ars || [])
     } finally {
       setLoading(false)
     }
   }, [user])
+
+  // AREAS CRUD (el nivel por encima de los proyectos)
+  const createAreas = async (list) => {
+    const rows = list.map((a, i) => ({ ...clean(a), position: areas.length + i }))
+    const { data: d, error } = await supabase.from('areas').insert(rows).select()
+    if (error) throw error
+    setAreas(prev => [...prev, ...d])
+    return d
+  }
+  const createArea = async (data) => (await createAreas([data]))[0]
+  const updateArea = async (id, data) => {
+    const { data: d, error } = await supabase.from('areas').update(clean(data)).eq('id', id).eq('user_id', user.id).select().single()
+    if (error) throw error
+    setAreas(prev => prev.map(a => a.id === id ? d : a))
+    return d
+  }
+  const deleteArea = async (id) => {
+    const { error } = await supabase.from('areas').delete().eq('id', id).eq('user_id', user.id)
+    if (error) throw error
+    setAreas(prev => prev.filter(a => a.id !== id))
+    // ON DELETE SET NULL (area_id): los proyectos quedan sin área, no se borran.
+    setProjects(prev => prev.map(p => p.area_id === id ? { ...p, area_id: null } : p))
+  }
 
   // PROJECTS CRUD
   const createProject = async (data) => {
@@ -142,10 +174,38 @@ export function DashboardProvider({ children }) {
     setTasks(prev => prev.map(t => t.id === id ? d : t))
     return d
   }
-  const deleteTask = async (id) => {
-    const { error } = await supabase.from('tasks').delete().eq('id', id).eq('user_id', user.id)
+  // Restaura la fila tal cual era (mismo id, fechas y posición). Si su proyecto
+  // se borró mientras tanto, vuelve como «Sin proyecto» en vez de fallar.
+  const restoreTask = async (row) => {
+    let { data: d, error } = await supabase.from('tasks').insert(row).select().single()
+    if (error?.code === '23503' && row.project_id) {
+      ({ data: d, error } = await supabase.from('tasks').insert({ ...row, project_id: null }).select().single())
+    }
     if (error) throw error
+    setTasks(prev => prev.some(t => t.id === d.id) ? prev : [...prev, d])
+    return d
+  }
+  // Borrar es un clic, sin confirmación: el aviso con «Deshacer» es la red de
+  // seguridad. Al borrar una fila, la siguiente sube y su papelera queda justo
+  // bajo el cursor, así que varios clics seguidos vaciaban la lista entera.
+  const deleteTask = async (id) => {
+    if (deletingTasks.current.has(id)) return
+    const removed = tasks.find(t => t.id === id)
+    deletingTasks.current.add(id)
+    try {
+      const { error } = await supabase.from('tasks').delete().eq('id', id).eq('user_id', user.id)
+      if (error) throw error
+    } finally {
+      deletingTasks.current.delete(id)
+    }
     setTasks(prev => prev.filter(t => t.id !== id))
+    if (removed && notify) {
+      notify({
+        message: `Tarea eliminada: ${removed.title}`,
+        onAction: () => restoreTask(removed).catch(err =>
+          notify({ message: `No se pudo restaurar: ${err.message}` })),
+      })
+    }
   }
   // Reordenar NO es editar: updateTask estampa updated_at, y Analytics deriva de
   // ese campo el historial de completadas. Renumerar una columna de 20 tarjetas
@@ -305,7 +365,8 @@ export function DashboardProvider({ children }) {
   return (
     <Ctx.Provider value={{
       user, profile, loading, loadError,
-      projects, tasks, goals, objectives, habits, habitHistory, calendarEvents, categories, aiSessions,
+      areas, projects, tasks, goals, objectives, habits, habitHistory, calendarEvents, categories, aiSessions,
+      createArea, createAreas, updateArea, deleteArea,
       createProject, updateProject, deleteProject,
       createTask, updateTask, deleteTask, bulkCreateTasks, reorderTasks,
       createObjective, updateObjective, deleteObjective,

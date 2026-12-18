@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDashboard } from '../context/DashboardContext'
-import { Search, LayoutDashboard, Kanban, CheckSquare, Calendar, Target, GanttChart, Map, Brain, BarChart3, ListFilter, Settings } from 'lucide-react'
+import { Search, LayoutDashboard, Kanban, CheckSquare, Calendar, Target, GanttChart, Map, Network, BarChart3, ListFilter, Settings, Layers } from 'lucide-react'
 
 const routes = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, keywords: 'inicio home' },
+  { label: 'Áreas', path: '/areas', icon: Layers, keywords: 'areas frentes grupos' },
   { label: 'Proyectos', path: '/projects', icon: Kanban, keywords: 'kanban board' },
   { label: 'Tareas', path: '/tasks', icon: CheckSquare, keywords: 'tasks todo' },
   { label: 'Lista', path: '/list', icon: ListFilter, keywords: 'list agrupación' },
@@ -12,7 +13,7 @@ const routes = [
   { label: 'Metas', path: '/goals', icon: Target, keywords: 'goals objectives' },
   { label: 'Timeline', path: '/timeline', icon: GanttChart, keywords: 'gantt timeline' },
   { label: 'Eisenhower', path: '/eisenhower', icon: Map, keywords: 'matrix priority' },
-  { label: 'Mapa Mental', path: '/mindmap', icon: Brain, keywords: 'mindmap mind' },
+  { label: 'Mapa de red', path: '/red', icon: Network, keywords: 'red grafo mapa mental mindmap nodos' },
   { label: 'Analytics', path: '/analytics', icon: BarChart3, keywords: 'analytics charts' },
   { label: 'Settings', path: '/settings', icon: Settings, keywords: 'configuración' },
 ]

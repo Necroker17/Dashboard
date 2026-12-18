@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
+import { AnimatePresence, m } from 'framer-motion'
 import { useDashboard } from '../context/DashboardContext'
 import Modal from '../components/Modal'
 import { useSearchParams } from 'react-router-dom'
@@ -8,6 +9,8 @@ import {
   X, Check, Kanban
 } from 'lucide-react'
 import AIQuickFill from '../components/AIQuickFill'
+import ProjectForm from '../components/ProjectForm'
+import { UNASSIGNED, isUnassigned } from '../lib/areas'
 
 const COLUMNS = [
   { id: 'backlog', label: 'Backlog', color: '#6b7280' },
@@ -205,81 +208,13 @@ function ProjectTab({ project, active, count, onSelect, onEdit, onDelete }) {
   )
 }
 
-function ProjectForm({ project, onSave, onClose }) {
-  const COLORS = ['#7c3aed', '#a855f7', '#2563eb', '#059669', '#d97706', '#dc2626', '#db2777', '#0891b2']
-  const [form, setForm] = useState({
-    name: project?.name || '',
-    description: project?.description || '',
-    color: project?.color || '#7c3aed',
-    status: project?.status || 'active',
-    due_date: project?.due_date || '',
-  })
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const save = () => { if (form.name.trim()) onSave(form) }
-
-  return (
-    <div className="space-y-4">
-      {/* Gradient accent bar */}
-      <div
-        className="h-1.5 rounded-full mb-5 -mt-1"
-        style={{ background: `linear-gradient(90deg, ${form.color}, ${form.color}80)` }}
-      />
-      <div>
-        <label className="label">Nombre *</label>
-        <input className="input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="Nombre del proyecto" autoFocus />
-      </div>
-      <div>
-        <label className="label">Descripción</label>
-        <textarea className="input resize-none" rows={2} value={form.description} onChange={e => set('description', e.target.value)} placeholder="¿De qué trata este proyecto?" />
-      </div>
-      <div>
-        <label className="label">Color del proyecto</label>
-        <div className="flex gap-2.5 mt-1.5">
-          {COLORS.map(c => (
-            <button
-              key={c}
-              onClick={() => set('color', c)}
-              className={`w-8 h-8 rounded-full transition-all ${form.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-900 scale-110' : 'hover:scale-105'}`}
-              style={{ backgroundColor: c }}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
-            <option value="active">Activo</option>
-            <option value="paused">Pausado</option>
-            <option value="completed">Completado</option>
-            <option value="archived">Archivado</option>
-          </select>
-        </div>
-        <div>
-          <label className="label">Fecha límite</label>
-          <input type="date" className="input" value={form.due_date} onChange={e => set('due_date', e.target.value)} />
-        </div>
-      </div>
-      <div className="flex gap-2 pt-2">
-        <button
-          onClick={save}
-          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-95"
-          style={{ background: `linear-gradient(135deg, ${form.color}, ${form.color}cc)` }}
-        >
-          <Check size={15} /> {project ? 'Actualizar' : 'Crear proyecto'}
-        </button>
-        <button onClick={onClose} className="btn-ghost">Cancelar</button>
-      </div>
-    </div>
-  )
-}
-
 export default function Projects() {
-  const { projects, tasks, createProject, updateProject, deleteProject, createTask, updateTask, deleteTask, reorderTasks } = useDashboard()
+  const { areas, projects, tasks, createProject, updateProject, deleteProject, createTask, updateTask, deleteTask, reorderTasks } = useDashboard()
   const [searchParams] = useSearchParams()
   const focusId = searchParams.get('id')
 
   const [selectedProject, setSelectedProject] = useState(focusId || 'all')
+  const [selectedArea, setSelectedArea] = useState(searchParams.get('area') || 'all')
   const [taskModal, setTaskModal] = useState(null) // null | 'new' | task object
   const [projectModal, setProjectModal] = useState(null)
   const [newTaskCol, setNewTaskCol] = useState('todo')
@@ -290,9 +225,28 @@ export default function Projects() {
     if (focusId) setSelectedProject(focusId)
   }, [focusId])
 
-  const filteredTasks = selectedProject === 'all'
-    ? tasks
-    : tasks.filter(t => t.project_id === selectedProject)
+  // El filtro de área acota las pestañas de proyecto y, con «Todos», el tablero.
+  const inArea = (p) =>
+    selectedArea === 'all' ? true
+      : selectedArea === UNASSIGNED.id ? isUnassigned(p, areas)
+      : p.area_id === selectedArea
+  const areaProjects = projects.filter(inArea)
+  const areaProjectIds = new Set(areaProjects.map(p => p.id))
+
+  const filteredTasks = selectedProject !== 'all'
+    ? tasks.filter(t => t.project_id === selectedProject)
+    : selectedArea === 'all'
+      ? tasks
+      : tasks.filter(t => areaProjectIds.has(t.project_id) || (selectedArea === UNASSIGNED.id && !t.project_id))
+
+  const pickArea = (id) => {
+    setSelectedArea(id)
+    // La pestaña de proyecto activa puede no pertenecer al área nueva.
+    const current = projects.find(p => p.id === selectedProject)
+    if (current && id !== 'all' && !(id === UNASSIGNED.id ? isUnassigned(current, areas) : current.area_id === id)) {
+      setSelectedProject('all')
+    }
+  }
 
   // created_at desempata: sin él, dos posiciones iguales salían en orden
   // distinto en cada sesión.
@@ -398,6 +352,34 @@ export default function Projects() {
         </div>
       )}
 
+      {/* Filtro por área */}
+      {areas.length > 0 && (
+        <div className="flex gap-1.5 px-4 sm:px-6 pt-3 overflow-x-auto flex-shrink-0">
+          {[{ id: 'all', name: 'Todas las áreas', color: '#a1a1aa' }, ...areas, UNASSIGNED].map(a => {
+            const active = selectedArea === a.id
+            return (
+              <button
+                key={a.id}
+                onClick={() => pickArea(a.id)}
+                className={`relative flex items-center gap-1.5 px-3 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${
+                  active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200 bg-zinc-800/60'
+                }`}
+              >
+                {active && (
+                  <m.span
+                    layoutId="area-filter"
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: `linear-gradient(135deg, ${a.color}, ${a.color}99)` }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative">{a.icon ? `${a.icon} ` : ''}{a.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* Project tabs */}
       <div className="flex gap-1.5 px-4 sm:px-6 py-3 border-b border-zinc-800 overflow-x-auto flex-shrink-0">
         <button
@@ -408,17 +390,28 @@ export default function Projects() {
         >
           Todos
         </button>
-        {projects.map(p => (
-          <ProjectTab
-            key={p.id}
-            project={p}
-            active={selectedProject === p.id}
-            count={tasks.filter(t => t.project_id === p.id && t.status !== 'done').length}
-            onSelect={() => setSelectedProject(p.id)}
-            onEdit={() => setProjectModal(p)}
-            onDelete={() => setConfirmDelete(p)}
-          />
-        ))}
+        <AnimatePresence initial={false} mode="popLayout">
+          {areaProjects.map(p => (
+            <m.div
+              key={p.id}
+              layout
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="flex-shrink-0"
+            >
+              <ProjectTab
+                project={p}
+                active={selectedProject === p.id}
+                count={tasks.filter(t => t.project_id === p.id && t.status !== 'done').length}
+                onSelect={() => setSelectedProject(p.id)}
+                onEdit={() => setProjectModal(p)}
+                onDelete={() => setConfirmDelete(p)}
+              />
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* Kanban Board */}
@@ -524,6 +517,7 @@ export default function Projects() {
         <Modal title={projectModal === 'new' ? 'Nuevo proyecto' : 'Editar proyecto'} onClose={() => setProjectModal(null)}>
           <ProjectForm
             project={projectModal === 'new' ? null : projectModal}
+            defaultAreaId={areas.some(a => a.id === selectedArea) ? selectedArea : ''}
             onSave={handleSaveProject}
             onClose={() => setProjectModal(null)}
           />

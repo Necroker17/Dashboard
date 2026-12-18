@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { useDashboard } from '../context/DashboardContext'
 import Modal from '../components/Modal'
 import { ListFilter, Plus, Search, ChevronDown, ChevronRight, CheckCircle2, Circle, Pencil, Trash2, Check } from 'lucide-react'
@@ -100,10 +101,19 @@ function GroupSection({ label, tasks, color, projects, onToggle, onEdit, onDelet
 
       {open && (
         <div className="ml-4 border-l border-zinc-800 pl-4 space-y-0.5 mt-1 mb-4">
+          <AnimatePresence initial={false}>
           {tasks.map(task => {
             const project = projects.find(p => p.id === task.project_id)
             return (
-              <div key={task.id} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-zinc-800/40 transition-colors group">
+              <m.div
+                key={task.id}
+                layout
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: 40, transition: { duration: 0.18 } }}
+                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-zinc-800/40 transition-colors group"
+              >
                 <button onClick={() => onToggle(task)} className="flex-shrink-0 text-zinc-600 hover:text-violet-400 transition-colors">
                   {task.status === 'done' ? <CheckCircle2 size={16} className="text-green-400" /> : <Circle size={16} />}
                 </button>
@@ -129,11 +139,12 @@ function GroupSection({ label, tasks, color, projects, onToggle, onEdit, onDelet
                     {PRIORITY_LABELS[task.priority]}
                   </span>
                   <button onClick={() => onEdit(task)} className="text-zinc-600 hover:text-zinc-300 p-0.5 rounded"><Pencil size={12} /></button>
-                  <button onClick={() => onDelete(task.id)} className="text-zinc-600 hover:text-red-400 p-0.5 rounded"><Trash2 size={12} /></button>
+                  <button onClick={() => onDelete(task.id)} className="text-zinc-600 hover:text-red-400 p-0.5 rounded" aria-label="Eliminar tarea"><Trash2 size={12} /></button>
                 </div>
-              </div>
+              </m.div>
             )
           })}
+          </AnimatePresence>
           {tasks.length === 0 && <div className="text-xs text-zinc-600 py-2">Sin tareas</div>}
         </div>
       )}

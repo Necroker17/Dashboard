@@ -1,14 +1,17 @@
 import { useDashboard } from '../context/DashboardContext'
+import { m } from 'framer-motion'
+import { stagger, rise, lift } from '../lib/motion'
+import { groupByArea, completion } from '../lib/areas'
 import { format, isToday, isPast, startOfWeek, endOfWeek, isWithinInterval } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CheckSquare, Target, Kanban, Flame, TrendingUp, Clock, Plus } from 'lucide-react'
+import { CheckSquare, Target, Kanban, Flame, TrendingUp, Clock, Plus, Layers } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { krProgress } from '../lib/okr'
 
 function StatCard({ label, value, sub, icon: Icon, color }) {
   return (
-    <div className="card p-4">
+    <m.div variants={rise} whileHover={lift} className="card p-4">
       <div className="flex items-start justify-between">
         <div>
           <div className="text-2xl font-bold text-zinc-100">{value}</div>
@@ -19,7 +22,7 @@ function StatCard({ label, value, sub, icon: Icon, color }) {
           <Icon size={18} />
         </div>
       </div>
-    </div>
+    </m.div>
   )
 }
 
@@ -48,10 +51,12 @@ function TaskItem({ task, onDone }) {
 }
 
 export default function Dashboard() {
-  const { profile, projects, tasks, goals, habits, habitHistory, updateTask, toggleHabit } = useDashboard()
+  const { profile, areas, projects, tasks, goals, habits, habitHistory, updateTask, toggleHabit } = useDashboard()
   const navigate = useNavigate()
   const [actionError, setActionError] = useState('')
   const today = new Date()
+  const hour = today.getHours()
+  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
   const todayStr = format(today, 'yyyy-MM-dd')
 
   const activeTasks = tasks.filter(t => t.status !== 'done')
@@ -74,17 +79,23 @@ export default function Dashboard() {
 
   const markDone = (id) => updateTask(id, { status: 'done' }).catch(err => setActionError(err.message))
 
+  const areaSummary = areas.length === 0 ? [] : groupByArea(activeProjects, areas).map(({ area, projects: list }) => {
+    const ids = new Set(list.map(p => p.id))
+    const own = tasks.filter(t => ids.has(t.project_id))
+    return { area, count: list.length, pending: own.filter(t => t.status !== 'done').length, pct: completion(own) }
+  })
+
   const upcomingTasks = activeTasks
     .filter(t => t.due_date)
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
     .slice(0, 8)
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
+    <m.div variants={stagger(0.05)} initial="hidden" animate="show" className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
       {/* Greeting */}
-      <div>
+      <m.div variants={rise}>
         <h1 className="text-2xl font-bold text-zinc-100">
-          Buenos días{(profile?.name || profile?.full_name) ? `, ${(profile.name || profile.full_name).split(' ')[0]}` : ''} 👋
+          {greeting}{(profile?.name || profile?.full_name) ? `, ${(profile.name || profile.full_name).split(' ')[0]}` : ''} 👋
         </h1>
         <p className="text-zinc-400 text-sm mt-1">
           {format(today, "EEEE, d 'de' MMMM", { locale: es })}
@@ -92,7 +103,7 @@ export default function Dashboard() {
             <span className="ml-2 text-red-400">· {overdueTasks.length} {overdueTasks.length === 1 ? 'tarea vencida' : 'tareas vencidas'}</span>
           )}
         </p>
-      </div>
+      </m.div>
 
       {actionError && (
 
@@ -101,14 +112,56 @@ export default function Dashboard() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <m.div variants={stagger(0.06)} className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard label="Tareas hoy" value={todayTasks.length} sub={`${completedThisWeek} terminadas esta semana`} icon={CheckSquare} color="bg-violet-600/20 text-violet-400" />
         <StatCard label="Proyectos activos" value={activeProjects.length} sub={`${projects.length} total`} icon={Kanban} color="bg-blue-600/20 text-blue-400" />
         <StatCard label="Metas activas" value={activeGoals.length} sub={`${goals.filter(g => g.status === 'completed').length} completadas`} icon={Target} color="bg-green-600/20 text-green-400" />
         <StatCard label="Hábitos hoy" value={`${completedHabitsToday.length}/${todayHabits.length}`} sub="streak activos" icon={Flame} color="bg-orange-600/20 text-orange-400" />
-      </div>
+      </m.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {areaSummary.length > 0 && (
+        <m.div variants={rise} className="card p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
+              <Layers size={16} className="text-violet-400" />
+              Áreas
+            </h2>
+            <button onClick={() => navigate('/areas')} className="text-xs text-violet-400 hover:text-violet-300">Ver todas</button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {areaSummary.map(({ area, count, pending, pct }) => (
+              <m.button
+                key={area.id}
+                whileHover={lift}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(area.id === 'none' ? '/areas' : `/projects?area=${area.id}`)}
+                className="text-left p-3 rounded-xl border border-zinc-800 hover:border-zinc-700 transition-colors"
+                style={{ background: `linear-gradient(135deg, ${area.color}26, transparent 70%)` }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-base">{area.icon}</span>
+                  <span className="text-sm font-medium text-zinc-200 truncate flex-1">{area.name}</span>
+                  <span className="text-xs text-zinc-500">{pct}%</span>
+                </div>
+                <div className="mt-2 h-1 bg-zinc-800 rounded-full overflow-hidden">
+                  <m.div
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: area.color }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                    transition={{ type: 'spring', stiffness: 80, damping: 18, delay: 0.2 }}
+                  />
+                </div>
+                <div className="text-xs text-zinc-500 mt-1.5">
+                  {count} {count === 1 ? 'proyecto' : 'proyectos'} · {pending} {pending === 1 ? 'pendiente' : 'pendientes'}
+                </div>
+              </m.button>
+            ))}
+          </div>
+        </m.div>
+      )}
+
+      <m.div variants={rise} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Upcoming tasks */}
         <div className="lg:col-span-2 card p-4">
           <div className="flex items-center justify-between mb-4">
@@ -232,7 +285,7 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </m.div>
+    </m.div>
   )
 }

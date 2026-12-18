@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { AnimatePresence, m } from 'framer-motion'
 import Sidebar from './Sidebar'
 import CommandMenu from './CommandMenu'
 import AIAssistant from './AIAssistant'
@@ -48,14 +49,26 @@ export default function Layout({ children }) {
     // dvh en vez de vh: en el móvil, 100vh incluye el alto de la barra del
     // navegador, así que el contenido quedaba cortado por abajo.
     <div className="flex h-[100dvh] overflow-hidden">
+      {/* Luz de fondo que se desplaza despacio: da vida sin competir con el
+          contenido. Desactivada con movimiento reducido (index.css). */}
+      <div className="aurora" aria-hidden="true">
+        <span /><span /><span />
+      </div>
+
       {/* Fondo oscuro tras el menú móvil */}
-      {mobileNavOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <m.div
+            key="nav-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
 
       <Sidebar
         collapsed={collapsed}
@@ -63,8 +76,8 @@ export default function Layout({ children }) {
         onClose={() => setMobileNavOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        <header className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-zinc-800 bg-zinc-950 flex-shrink-0">
+      <div className="relative flex-1 flex flex-col overflow-hidden min-w-0">
+        <header className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-zinc-800/80 bg-zinc-950/70 backdrop-blur-md flex-shrink-0">
           {/* En móvil abre el menú deslizante; en escritorio lo estrecha. */}
           <button
             onClick={() => setMobileNavOpen(true)}
@@ -105,22 +118,44 @@ export default function Layout({ children }) {
         </header>
 
         <main className="flex-1 overflow-hidden flex min-w-0">
-          <div className="flex-1 overflow-y-auto overflow-x-hidden min-w-0">
+          {/* La clave por ruta hace que cada vista entre con su propia
+              transición. Solo entrada: una salida animada renderizaría la vista
+              vieja con la ruta nueva, porque <Routes> lee la ubicación actual. */}
+          <m.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+            className="flex-1 overflow-y-auto overflow-x-hidden min-w-0"
+          >
             {children}
-          </div>
+          </m.div>
 
           {/* Asistente: pantalla completa en móvil, panel lateral en escritorio. */}
-          {aiOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:block"
-                onClick={() => setAiOpen(false)}
-              />
-              <div className="fixed inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[420px] md:border-l border-zinc-800 z-40 shadow-2xl bg-zinc-950">
-                <AIAssistant onClose={() => setAiOpen(false)} />
-              </div>
-            </>
-          )}
+          <AnimatePresence>
+            {aiOpen && (
+              <>
+                <m.div
+                  key="ai-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:block"
+                  onClick={() => setAiOpen(false)}
+                />
+                <m.div
+                  key="ai-panel"
+                  initial={{ x: '100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '100%' }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 34 }}
+                  className="fixed inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[420px] md:border-l border-zinc-800 z-40 shadow-2xl bg-zinc-950"
+                >
+                  <AIAssistant onClose={() => setAiOpen(false)} />
+                </m.div>
+              </>
+            )}
+          </AnimatePresence>
         </main>
       </div>
 

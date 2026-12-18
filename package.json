@@ -12,7 +12,11 @@
   "dependencies": {
     "@hello-pangea/dnd": "18.0.1",
     "@supabase/supabase-js": "^2.50.0",
-    "@xyflow/react": "^12.3.6",
+    "d3-drag": "^3.0.1",
+    "d3-force": "^3.0.1",
+    "d3-selection": "^3.0.1",
+    "d3-transition": "^3.0.2",
+    "d3-zoom": "^3.0.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.15.0",
     "lucide-react": "^0.468.0",

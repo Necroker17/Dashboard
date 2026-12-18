@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom'
+import { m, AnimatePresence } from 'framer-motion'
 import { useDashboard } from '../context/DashboardContext'
 import { supabase } from '../lib/supabase'
 import {
   LayoutDashboard, Kanban, CheckSquare, Calendar, Target,
-  GanttChart, BarChart3, Brain, ListFilter, Map, Settings,
-  LogOut, Zap, ChevronDown, X
+  GanttChart, BarChart3, Network, ListFilter, Map, Settings,
+  LogOut, Zap, ChevronDown, X, Layers
 } from 'lucide-react'
 import { useState } from 'react'
 import { format } from 'date-fns'
 
 const navItems = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { label: 'Áreas', path: '/areas', icon: Layers },
   { label: 'Proyectos', path: '/projects', icon: Kanban },
   { label: 'Tareas', path: '/tasks', icon: CheckSquare },
   { label: 'Lista', path: '/list', icon: ListFilter },
@@ -19,7 +21,7 @@ const navItems = [
   { divider: true, label: 'Vistas' },
   { label: 'Timeline', path: '/timeline', icon: GanttChart },
   { label: 'Eisenhower', path: '/eisenhower', icon: Map },
-  { label: 'Mapa Mental', path: '/mindmap', icon: Brain },
+  { label: 'Mapa de red', path: '/red', icon: Network },
   { label: 'Analytics', path: '/analytics', icon: BarChart3 },
   { divider: true, label: 'Sistema' },
   { label: 'Configuración', path: '/settings', icon: Settings },
@@ -30,24 +32,95 @@ function NavItem({ item, collapsed }) {
   return (
     <NavLink
       to={item.path}
+      end={item.path === '/'}
       title={item.label}
       className={({ isActive }) =>
         // py-2.5 en móvil: 40 px de alto es el mínimo cómodo para el dedo.
-        `flex items-center gap-2.5 px-3 py-2.5 md:py-2 rounded-lg text-sm transition-all duration-150 ${
-          isActive
-            ? 'bg-violet-600/20 text-violet-300 font-medium'
-            : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800'
+        `relative flex items-center gap-2.5 px-3 py-2.5 md:py-2 rounded-lg text-sm transition-colors duration-150 ${
+          isActive ? 'text-violet-200 font-medium' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70'
         }`
       }
     >
-      <Icon size={16} className="flex-shrink-0" />
-      <span className={collapsed ? 'md:hidden' : ''}>{item.label}</span>
+      {({ isActive }) => (
+        <>
+          {/* Una sola pastilla que viaja de una entrada a otra (layoutId), en
+              vez de apagarse en una y encenderse en la siguiente. */}
+          {isActive && (
+            <m.span
+              layoutId="nav-active"
+              className="absolute inset-0 rounded-lg bg-gradient-to-r from-violet-600/30 to-violet-600/10 border border-violet-500/25"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            />
+          )}
+          <Icon size={16} className="relative flex-shrink-0" />
+          <span className={`relative ${collapsed ? 'md:hidden' : ''}`}>{item.label}</span>
+        </>
+      )}
     </NavLink>
   )
 }
 
+function ProjectLink({ project }) {
+  return (
+    <NavLink
+      to={`/projects?id=${project.id}`}
+      className="flex items-center gap-2 pl-6 pr-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70 transition-colors"
+    >
+      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: project.color || '#7c3aed' }} />
+      <span className="truncate">{project.name}</span>
+    </NavLink>
+  )
+}
+
+// Proyectos agrupados por área, cada grupo plegable por separado.
+function AreaGroups({ areas, projects }) {
+  const [closed, setClosed] = useState(() => new Set())
+  const toggle = (id) => setClosed(prev => {
+    const next = new Set(prev)
+    next.has(id) ? next.delete(id) : next.add(id)
+    return next
+  })
+
+  const visible = projects.filter(p => p.status !== 'archived')
+  const groups = [
+    ...areas.map(a => ({ id: a.id, name: a.name, color: a.color, items: visible.filter(p => p.area_id === a.id) })),
+    { id: 'none', name: 'Sin área', color: '#52525b', items: visible.filter(p => !p.area_id || !areas.some(a => a.id === p.area_id)) },
+  ].filter(g => g.items.length > 0)
+
+  return (
+    <div className="mt-1 space-y-0.5">
+      {groups.map(g => (
+        <div key={g.id}>
+          <button
+            onClick={() => toggle(g.id)}
+            className="flex items-center gap-2 w-full px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-zinc-800/70 transition-colors"
+          >
+            <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: g.color }} />
+            <span className="truncate flex-1 text-left">{g.name}</span>
+            <span className="text-zinc-600">{g.items.length}</span>
+            <ChevronDown size={12} className={`text-zinc-600 transition-transform ${closed.has(g.id) ? '-rotate-90' : ''}`} />
+          </button>
+          <AnimatePresence initial={false}>
+            {!closed.has(g.id) && (
+              <m.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 36 }}
+                className="overflow-hidden"
+              >
+                {g.items.map(p => <ProjectLink key={p.id} project={p} />)}
+              </m.div>
+            )}
+          </AnimatePresence>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Sidebar({ collapsed, mobileOpen, onClose }) {
-  const { profile, projects, tasks } = useDashboard()
+  const { profile, areas, projects, tasks } = useDashboard()
   const [projectsOpen, setProjectsOpen] = useState(true)
 
   const activeTasks = tasks.filter(t => t.status !== 'done').length
@@ -110,23 +183,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }) {
               <span>Proyectos</span>
               <ChevronDown size={12} className={`transition-transform ${projectsOpen ? '' : '-rotate-90'}`} />
             </button>
-            {projectsOpen && (
-              <div className="mt-1 space-y-0.5">
-                {projects.slice(0, 6).map(p => (
-                  <NavLink
-                    key={p.id}
-                    to={`/projects?id=${p.id}`}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: p.color || '#7c3aed' }}
-                    />
-                    <span className="truncate">{p.name}</span>
-                  </NavLink>
-                ))}
-              </div>
-            )}
+            {projectsOpen && <AreaGroups areas={areas} projects={projects} />}
           </div>
         )}
       </nav>

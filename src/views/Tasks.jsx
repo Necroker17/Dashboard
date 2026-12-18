@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { useDashboard } from '../context/DashboardContext'
 import Modal from '../components/Modal'
 import { format, isPast, isToday } from 'date-fns'
@@ -22,7 +23,17 @@ function TaskRow({ task, projects, onEdit, onDelete, onToggle }) {
   const done = task.status === 'done'
 
   return (
-    <div className={`flex items-start gap-3 p-3 rounded-xl hover:bg-zinc-800/40 transition-colors group ${overdue ? 'border-l-2 border-red-500' : ''}`}>
+    // layout + salida animada: al borrar o completar, las filas de abajo suben
+    // deslizándose en vez de saltar, y la papelera de la siguiente no aparece de
+    // golpe bajo el cursor.
+    <m.div
+      layout
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: 40, transition: { duration: 0.18 } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+      className={`flex items-start gap-3 p-3 rounded-xl hover:bg-zinc-800/40 transition-colors group ${overdue ? 'border-l-2 border-red-500' : ''}`}
+    >
       <button onClick={() => onToggle(task)} className="mt-0.5 flex-shrink-0 text-zinc-600 hover:text-violet-400 transition-colors">
         {done ? <CheckCircle2 size={18} className="text-green-400" /> : <Circle size={18} />}
       </button>
@@ -57,11 +68,11 @@ function TaskRow({ task, projects, onEdit, onDelete, onToggle }) {
         <button onClick={() => onEdit(task)} className="text-zinc-500 hover:text-zinc-300 p-1 rounded">
           <Pencil size={13} />
         </button>
-        <button onClick={() => onDelete(task.id)} className="text-zinc-500 hover:text-red-400 p-1 rounded">
+        <button onClick={() => onDelete(task.id)} className="text-zinc-500 hover:text-red-400 p-1 rounded" aria-label="Eliminar tarea">
           <Trash2 size={13} />
         </button>
       </div>
-    </div>
+    </m.div>
   )
 }
 
@@ -212,16 +223,18 @@ export default function Tasks() {
                 <span className="text-xs text-zinc-600 bg-zinc-800 px-2 py-0.5 rounded-full">{colTasks.length}</span>
               </div>
               <div className="card divide-y divide-zinc-800/50">
-                {colTasks.map(task => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    projects={projects}
-                    onEdit={t => setModal(t)}
-                    onDelete={deleteTask}
-                    onToggle={toggleDone}
-                  />
-                ))}
+                <AnimatePresence initial={false}>
+                  {colTasks.map(task => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      projects={projects}
+                      onEdit={t => setModal(t)}
+                      onDelete={deleteTask}
+                      onToggle={toggleDone}
+                    />
+                  ))}
+                </AnimatePresence>
               </div>
             </div>
           )

@@ -1,23 +1,26 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { LazyMotion, MotionConfig, domMax } from 'framer-motion'
 import { DashboardProvider, useDashboard } from './context/DashboardContext'
 import { missingEnv } from './lib/supabase'
 import Layout from './components/Layout'
 import ErrorBoundary from './components/ErrorBoundary'
+import { ToastProvider } from './components/Toast'
 import Auth from './views/Auth'
 import Dashboard from './views/Dashboard'
 import Projects from './views/Projects'
 import Tasks from './views/Tasks'
 import Goals from './views/Goals'
 import ListView from './views/ListView'
+import Areas from './views/Areas'
 import Settings from './views/Settings'
 
-// Las vistas pesadas (React Flow, Recharts, react-big-calendar) se cargan solo
+// Las vistas pesadas (d3-force, Recharts, react-big-calendar) se cargan solo
 // cuando se visitan: antes se descargaban todas antes de pintar el login.
 const CalendarView = lazy(() => import('./views/CalendarView'))
 const Timeline = lazy(() => import('./views/Timeline'))
 const Eisenhower = lazy(() => import('./views/Eisenhower'))
-const MindMap = lazy(() => import('./views/MindMap'))
+const Network = lazy(() => import('./views/Network'))
 const Analytics = lazy(() => import('./views/Analytics'))
 
 function Spinner({ label = 'Cargando...' }) {
@@ -66,13 +69,16 @@ function AppRoutes() {
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/areas" element={<Areas />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/calendar" element={<CalendarView />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/eisenhower" element={<Eisenhower />} />
-          <Route path="/mindmap" element={<MindMap />} />
+          <Route path="/red" element={<Network />} />
+          {/* La vista se llamaba Mapa Mental: los enlaces guardados siguen valiendo. */}
+          <Route path="/mindmap" element={<Navigate to="/red" replace />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/list" element={<ListView />} />
           <Route path="/settings" element={<Settings />} />
@@ -88,11 +94,20 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <DashboardProvider>
-          <AppRoutes />
-        </DashboardProvider>
-      </BrowserRouter>
+      {/* domMax (no domAnimation) porque el indicador del menú y las tarjetas
+          usan animaciones de layout. reducedMotion="user" apaga los
+          desplazamientos si el sistema pide movimiento reducido. */}
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <BrowserRouter>
+            <ToastProvider>
+              <DashboardProvider>
+                <AppRoutes />
+              </DashboardProvider>
+            </ToastProvider>
+          </BrowserRouter>
+        </MotionConfig>
+      </LazyMotion>
     </ErrorBoundary>
   )
 }

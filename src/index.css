@@ -45,8 +45,9 @@
   .btn-danger {
     @apply btn bg-red-600/20 hover:bg-red-600/40 text-red-400;
   }
+  /* Algo translúcida: deja ver la luz de fondo sin perder legibilidad. */
   .card {
-    @apply bg-zinc-900 border border-zinc-800 rounded-xl;
+    @apply bg-zinc-900/80 border border-zinc-800 rounded-xl;
   }
   .input {
     @apply w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500/20 transition-all;
@@ -238,20 +239,6 @@
   @apply py-16 text-center text-zinc-500 text-sm;
 }
 
-/* XY Flow / Mind Map overrides */
-.react-flow__background {
-  @apply bg-zinc-950;
-}
-.react-flow__controls {
-  @apply bg-zinc-900 border-zinc-800;
-}
-.react-flow__controls button {
-  @apply bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700;
-}
-.react-flow__minimap {
-  @apply bg-zinc-900 border border-zinc-800 rounded-lg;
-}
-
 /* Animations */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -264,4 +251,91 @@
 @keyframes slideIn {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
+}
+
+/* ── Luz de fondo ──
+   Tres manchas de color muy difuminadas que derivan despacio detrás de todo.
+   z-index negativo: se pinta sobre el fondo del documento pero bajo cualquier
+   contenido, sin necesidad de posicionar nada más. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora span {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.16;
+  will-change: transform;
+}
+.aurora span:nth-child(1) {
+  background: #7c3aed;
+  top: -18vmax; left: -10vmax;
+  animation: drift-a 26s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(2) {
+  background: #2563eb;
+  bottom: -22vmax; right: -12vmax;
+  animation: drift-b 32s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(3) {
+  background: #db2777;
+  top: 30%; left: 45%;
+  width: 30vmax; height: 30vmax;
+  opacity: 0.08;
+  animation: drift-c 38s ease-in-out infinite alternate;
+}
+@keyframes drift-a { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+@keyframes drift-b { to { transform: translate(-16vmax, -10vmax) scale(0.9); } }
+@keyframes drift-c { to { transform: translate(-20vmax, 8vmax) scale(1.25); } }
+
+/* ── Mapa de red ── */
+.net-link { stroke-opacity: 0.35; transition: stroke-opacity 0.2s, stroke-width 0.2s; }
+.net-link.flow {
+  stroke-dasharray: 4 6;
+  animation: net-flow 1.2s linear infinite;
+}
+@keyframes net-flow { to { stroke-dashoffset: -20; } }
+.net-node { cursor: pointer; transition: opacity 0.2s; }
+.net-node circle.core { transition: r 0.2s, stroke-width 0.2s; }
+.net-node:hover circle.core { stroke-width: 3; }
+.net-node text {
+  font-family: Inter, system-ui, sans-serif;
+  fill: #e4e4e7;
+  paint-order: stroke;
+  stroke: #09090b;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}
+.net-node text.icon { stroke: none; }
+.net-node .pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: net-pulse 2.2s ease-out infinite;
+}
+@keyframes net-pulse {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+/* Etiquetas de tareas solo al acercarse: con todas visibles el mapa es ruido. */
+.net-root .label-task { opacity: 0; transition: opacity 0.2s; }
+.net-root.zoomed .label-task,
+.net-root .net-node.focus .label-task { opacity: 1; }
+.net-root.has-focus .net-node:not(.focus) { opacity: 0.18; }
+.net-root.has-focus .net-link:not(.focus) { stroke-opacity: 0.06; }
+.net-root.has-focus .net-link.focus { stroke-opacity: 0.85; stroke-width: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span,
+  .net-link.flow,
+  .net-node text.icon { stroke: none; }
+.net-node .pulse { animation: none; }
+  .animate-fade-in { animation: none; }
 }
