@@ -3,6 +3,7 @@ import { useDashboard } from '../context/DashboardContext'
 import { supabase } from '../lib/supabase'
 import { Settings as SettingsIcon, User, Shield, Save, Loader2, Flame, Plus, Trash2, Check } from 'lucide-react'
 import Modal from '../components/Modal'
+import Select from '../components/Select'
 
 function HabitForm({ habit, onSave, onClose }) {
   const [form, setForm] = useState({
@@ -25,11 +26,11 @@ function HabitForm({ habit, onSave, onClose }) {
         </div>
         <div>
           <label className="label">Frecuencia</label>
-          <select className="input" value={form.frequency} onChange={e => set('frequency', e.target.value)}>
+          <Select className="input" value={form.frequency} onChange={e => set('frequency', e.target.value)}>
             <option value="daily">Diaria</option>
             <option value="weekly">Semanal</option>
             <option value="custom">Personalizada</option>
-          </select>
+          </Select>
         </div>
       </div>
       <div>

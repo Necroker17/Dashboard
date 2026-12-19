@@ -6,6 +6,8 @@ import { ListFilter, Plus, Search, ChevronDown, ChevronRight, CheckCircle2, Circ
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import AIQuickFill from '../components/AIQuickFill'
+import Select from '../components/Select'
+import { STATUS_HEX, PRIORITY_HEX } from '../lib/colors'
 
 const PRIORITY_COLORS = { urgent: '#ef4444', high: '#f97316', medium: '#eab308', low: '#22c55e' }
 const PRIORITY_LABELS = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' }
@@ -55,25 +57,25 @@ function TaskForm({ task, projects, onSave, onClose }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
-            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <Select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v} data-color={STATUS_HEX[v]}>{l}</option>)}
+          </Select>
         </div>
         <div>
           <label className="label">Prioridad</label>
-          <select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
-            {Object.entries(PRIORITY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <Select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
+            {Object.entries(PRIORITY_LABELS).map(([v, l]) => <option key={v} value={v} data-color={PRIORITY_HEX[v]}>{l}</option>)}
+          </Select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Fecha límite</label><input type="date" className="input" value={form.due_date} onChange={e => set('due_date', e.target.value)} /></div>
         <div>
           <label className="label">Proyecto</label>
-          <select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
+          <Select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
             <option value="">Sin proyecto</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
         </div>
       </div>
       <div><label className="label">Etiquetas (coma)</label><input className="input" value={form.tags} onChange={e => set('tags', e.target.value)} /></div>
@@ -233,9 +235,9 @@ export default function ListView() {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-zinc-500 flex-shrink-0">Agrupar por:</span>
-          <select className="input w-full sm:w-auto text-sm" value={groupBy} onChange={e => setGroupBy(e.target.value)}>
+          <Select className="input w-full sm:w-auto text-sm" value={groupBy} onChange={e => setGroupBy(e.target.value)}>
             {GROUP_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          </Select>
         </div>
         <label className="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer">
           <input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} className="rounded" />

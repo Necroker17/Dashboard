@@ -12,6 +12,7 @@ import AIQuickFill from '../components/AIQuickFill'
 import ProjectForm from '../components/ProjectForm'
 import ActionMenu from '../components/ActionMenu'
 import { UNASSIGNED, isUnassigned } from '../lib/areas'
+import Select from '../components/Select'
 
 const COLUMNS = [
   { id: 'backlog', label: 'Backlog', color: '#6b7280' },
@@ -109,15 +110,15 @@ function TaskForm({ task, projects, projectId, onSave, onClose }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
-            {COLUMNS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
+          <Select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+            {COLUMNS.map(c => <option key={c.id} value={c.id} data-color={c.color}>{c.label}</option>)}
+          </Select>
         </div>
         <div>
           <label className="label">Prioridad</label>
-          <select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
-            {PRIORITIES.map(p => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
-          </select>
+          <Select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
+            {PRIORITIES.map(p => <option key={p} value={p} data-color={PRIORITY_COLORS[p]}>{PRIORITY_LABELS[p]}</option>)}
+          </Select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -127,10 +128,10 @@ function TaskForm({ task, projects, projectId, onSave, onClose }) {
         </div>
         <div>
           <label className="label">Proyecto</label>
-          <select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
+          <Select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
             <option value="">Sin proyecto</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
         </div>
       </div>
       <div>

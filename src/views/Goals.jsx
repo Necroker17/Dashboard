@@ -8,6 +8,7 @@ import {
   TrendingUp, TrendingDown, MoreHorizontal, Flag,
 } from 'lucide-react'
 import { krProgress, objectiveProgress } from '../lib/okr'
+import Select from '../components/Select'
 
 const STATUS_LABELS = { active: 'Activo', completed: 'Completado', abandoned: 'Abandonado' }
 const STATUS_LABELS_PLURAL = { active: 'activos', completed: 'completados', abandoned: 'abandonados' }
@@ -260,16 +261,16 @@ function ObjectiveForm({ objective, projects, onSave, onClose }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Proyecto</label>
-          <select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
+          <Select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
             <option value="">Sin proyecto</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
         </div>
         <div>
           <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+          <Select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
             {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -348,10 +349,10 @@ function KeyResultForm({ kr, objectives, defaultObjectiveId, onSave, onClose }) 
 
       <div>
         <label className="label">Objetivo</label>
-        <select className="input" value={form.objective_id} onChange={e => set('objective_id', e.target.value)}>
+        <Select className="input" value={form.objective_id} onChange={e => set('objective_id', e.target.value)}>
           <option value="">Sin objetivo (meta suelta)</option>
           {objectives.map(o => <option key={o.id} value={o.id}>{o.title}</option>)}
-        </select>
+        </Select>
       </div>
 
       <div>

@@ -3,6 +3,7 @@ import { useDashboard } from '../context/DashboardContext'
 import { GanttChart, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, addDays, startOfWeek, differenceInDays, parseISO, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
+import Select from '../components/Select'
 
 const PRIORITY_COLORS = {
   urgent: '#ef4444', high: '#f97316', medium: '#8b5cf6', low: '#22c55e'
@@ -68,10 +69,10 @@ export default function Timeline() {
           <GanttChart size={20} className="text-zinc-400" /> Timeline / Gantt
         </h1>
         <div className="flex items-center gap-3">
-          <select className="input w-auto text-sm" value={filterProject} onChange={e => setFilterProject(e.target.value)}>
+          <Select highlight className="input w-auto text-sm" value={filterProject} onChange={e => setFilterProject(e.target.value)}>
             <option value="all">Todos los proyectos</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
           <div className="flex items-center gap-1">
             <button onClick={() => setOffsetWeeks(o => o - 1)} className="btn-ghost p-1.5"><ChevronLeft size={16} /></button>
             <button onClick={() => setOffsetWeeks(0)} className="btn-ghost px-3 py-1.5 text-sm">Hoy</button>

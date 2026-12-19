@@ -9,6 +9,8 @@ import {
   Check, Clock, CheckCircle2, Circle
 } from 'lucide-react'
 import AIQuickFill from '../components/AIQuickFill'
+import Select from '../components/Select'
+import { STATUS_HEX, PRIORITY_HEX } from '../lib/colors'
 
 const PRIORITY_COLORS = { urgent: 'text-red-400', high: 'text-orange-400', medium: 'text-yellow-400', low: 'text-green-400' }
 const PRIORITY_BG = { urgent: 'bg-red-500/10', high: 'bg-orange-500/10', medium: 'bg-yellow-500/10', low: 'bg-green-500/10' }
@@ -111,25 +113,25 @@ function TaskForm({ task, projects, onSave, onClose }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
-            {COLUMNS.map(c => <option key={c} value={c}>{STATUS_LABELS[c]}</option>)}
-          </select>
+          <Select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+            {COLUMNS.map(c => <option key={c} value={c} data-color={STATUS_HEX[c]}>{STATUS_LABELS[c]}</option>)}
+          </Select>
         </div>
         <div>
           <label className="label">Prioridad</label>
-          <select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
-            {['urgent','high','medium','low'].map(p => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
-          </select>
+          <Select className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
+            {['urgent','high','medium','low'].map(p => <option key={p} value={p} data-color={PRIORITY_HEX[p]}>{PRIORITY_LABELS[p]}</option>)}
+          </Select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Fecha límite</label><input type="date" className="input" value={form.due_date} onChange={e => set('due_date', e.target.value)} /></div>
         <div>
           <label className="label">Proyecto</label>
-          <select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
+          <Select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
             <option value="">Sin proyecto</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
         </div>
       </div>
       <div><label className="label">Etiquetas (coma)</label><input className="input" value={form.tags} onChange={e => set('tags', e.target.value)} /></div>
@@ -196,18 +198,18 @@ export default function Tasks() {
           <input className="input pl-9" placeholder="Buscar tareas..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="grid grid-cols-3 gap-2 sm:contents">
-        <select className="input w-full sm:w-auto" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-          <option value="all">Todo estado</option>
-          {COLUMNS.map(c => <option key={c} value={c}>{STATUS_LABELS[c]}</option>)}
-        </select>
-        <select className="input w-full sm:w-auto" value={filterPriority} onChange={e => setFilterPriority(e.target.value)}>
-          <option value="all">Toda prioridad</option>
-          {['urgent','high','medium','low'].map(p => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
-        </select>
-        <select className="input w-full sm:w-auto" value={filterProject} onChange={e => setFilterProject(e.target.value)}>
-          <option value="all">Todo proyecto</option>
-          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <Select highlight className="input w-full sm:w-auto" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option value="all">Estado</option>
+          {COLUMNS.map(c => <option key={c} value={c} data-color={STATUS_HEX[c]}>{STATUS_LABELS[c]}</option>)}
+        </Select>
+        <Select highlight className="input w-full sm:w-auto" value={filterPriority} onChange={e => setFilterPriority(e.target.value)}>
+          <option value="all">Prioridad</option>
+          {['urgent','high','medium','low'].map(p => <option key={p} value={p} data-color={PRIORITY_HEX[p]}>{PRIORITY_LABELS[p]}</option>)}
+        </Select>
+        <Select highlight className="input w-full sm:w-auto" value={filterProject} onChange={e => setFilterProject(e.target.value)}>
+          <option value="all">Proyecto</option>
+          {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+        </Select>
         </div>
       </div>
 

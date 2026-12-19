@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { useDashboard } from '../context/DashboardContext'
+import Select from './Select'
 
 const COLORS = ['#7c3aed', '#a855f7', '#2563eb', '#059669', '#d97706', '#dc2626', '#db2777', '#0891b2']
 
@@ -34,10 +35,10 @@ export default function ProjectForm({ project, defaultAreaId = '', onSave, onClo
       </div>
       <div>
         <label className="label">Área</label>
-        <select className="input" value={form.area_id} onChange={e => set('area_id', e.target.value)}>
+        <Select className="input" value={form.area_id} onChange={e => set('area_id', e.target.value)}>
           <option value="">Sin área</option>
-          {areas.map(a => <option key={a.id} value={a.id}>{a.icon ? `${a.icon} ` : ''}{a.name}</option>)}
-        </select>
+          {areas.map(a => <option key={a.id} value={a.id} data-color={a.color}>{a.icon ? `${a.icon} ` : ''}{a.name}</option>)}
+        </Select>
       </div>
       <div>
         <label className="label">Color del proyecto</label>
@@ -57,12 +58,12 @@ export default function ProjectForm({ project, defaultAreaId = '', onSave, onClo
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Estado</label>
-          <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+          <Select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
             <option value="active">Activo</option>
             <option value="paused">Pausado</option>
             <option value="completed">Completado</option>
             <option value="archived">Archivado</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label className="label">Fecha límite</label>

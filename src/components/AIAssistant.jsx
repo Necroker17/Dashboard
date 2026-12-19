@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useDashboard } from '../context/DashboardContext'
 import { sendMessage, tryParsePlan, planToTasks, fetchConfiguredProviders, fetchModels, PROVIDERS } from '../lib/ai'
 import { Bot, Send, X, Sparkles, Loader2, Plus, ChevronDown, ExternalLink } from 'lucide-react'
+import Select from './Select'
 
 // Las API keys viven en el servidor (api/ai.js). El navegador solo pregunta
 // qué proveedores están configurados, nunca ve una key.
@@ -307,14 +308,14 @@ export default function AIAssistant({ onClose }) {
       {/* Project selector */}
       {projects.length > 0 && (
         <div className="px-3 py-2 border-b border-zinc-800 flex-shrink-0">
-          <select
+          <Select
             value={selectedProject}
             onChange={e => setSelectedProject(e.target.value)}
             className="w-full text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-300 outline-none"
           >
             <option value="">Crear nuevo proyecto automáticamente</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+            {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+          </Select>
         </div>
       )}
 

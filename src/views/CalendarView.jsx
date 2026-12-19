@@ -15,6 +15,7 @@ import {
   ChevronLeft, ChevronRight, Pin, Clock, CalendarDays, Sparkles,
 } from 'lucide-react'
 import { getSyncStatus, runSync, connectGoogleCalendar, disconnectGoogle, waitForConnection } from '../lib/googleCalendar'
+import Select from '../components/Select'
 
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }), getDay, locales: { es } })
 
@@ -361,10 +362,10 @@ function EventForm({ event, defaultStart, onSave, onClose }) {
       )}
       <div>
         <label className="label">Proyecto</label>
-        <select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
+        <Select className="input" value={form.project_id} onChange={e => set('project_id', e.target.value)}>
           <option value="">Sin proyecto</option>
-          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+          {projects.map(p => <option key={p.id} value={p.id} data-color={p.color || '#7c3aed'}>{p.name}</option>)}
+        </Select>
       </div>
       <div>
         <label className="label">Color</label>
