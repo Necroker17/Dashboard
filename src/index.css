@@ -86,30 +86,32 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* Las manchas son degradados radiales, no círculos con filter: blur(90px).
+   El desenfoque se recalculaba en cada fotograma de la animación y, encima,
+   todo lo translúcido que hay delante (cabecera, tarjetas) obligaba a
+   recomponerlo al desplazarse: en gráficas integradas la app iba a tirones.
+   Un degradado se pinta una vez y luego solo se traslada en la GPU. */
 .aurora span {
   position: absolute;
-  width: 46vmax;
-  height: 46vmax;
+  width: 70vmax;
+  height: 70vmax;
   border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.16;
   will-change: transform;
 }
 .aurora span:nth-child(1) {
-  background: #7c3aed;
-  top: -18vmax; left: -10vmax;
+  background: radial-gradient(closest-side, rgb(124 58 237 / 0.22), rgb(124 58 237 / 0.08) 45%, transparent);
+  top: -30vmax; left: -22vmax;
   animation: drift-a 26s ease-in-out infinite alternate;
 }
 .aurora span:nth-child(2) {
-  background: #2563eb;
-  bottom: -22vmax; right: -12vmax;
+  background: radial-gradient(closest-side, rgb(37 99 235 / 0.2), rgb(37 99 235 / 0.07) 45%, transparent);
+  bottom: -34vmax; right: -24vmax;
   animation: drift-b 32s ease-in-out infinite alternate;
 }
 .aurora span:nth-child(3) {
-  background: #db2777;
-  top: 30%; left: 45%;
-  width: 30vmax; height: 30vmax;
-  opacity: 0.08;
+  background: radial-gradient(closest-side, rgb(219 39 119 / 0.1), rgb(219 39 119 / 0.04) 45%, transparent);
+  top: 20%; left: 35%;
+  width: 50vmax; height: 50vmax;
   animation: drift-c 38s ease-in-out infinite alternate;
 }
 @keyframes drift-a { to { transform: translate(18vmax, 12vmax) scale(1.15); } }

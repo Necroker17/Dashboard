@@ -26,7 +26,7 @@ const PRIORITIES = ['urgent', 'high', 'medium', 'low']
 const PRIORITY_COLORS = { urgent: '#ef4444', high: '#f97316', medium: '#eab308', low: '#22c55e' }
 const PRIORITY_LABELS = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' }
 
-function TaskCard({ task, index, onEdit, onDelete }) {
+function TaskCard({ task, index, project, onEdit, onDelete }) {
   return (
     <Draggable draggableId={task.id} index={index}>
       {(provided, snapshot) => (
@@ -35,7 +35,17 @@ function TaskCard({ task, index, onEdit, onDelete }) {
           {...provided.draggableProps}
           {...provided.dragHandleProps}
           className={`card p-3 mb-2 cursor-grab active:cursor-grabbing transition-shadow ${snapshot.isDragging ? 'shadow-2xl shadow-violet-500/20 rotate-1' : ''}`}
+          style={{
+            ...provided.draggableProps.style,
+            ...(project ? { boxShadow: `inset 3px 0 0 ${project.color || '#7c3aed'}` } : {}),
+          }}
         >
+          {project && (
+            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-medium" style={{ color: project.color || '#a78bfa' }}>
+              <span className="w-1.5 h-1.5 rounded-full" style={{ background: project.color || '#7c3aed' }} />
+              <span className="truncate">{project.name}</span>
+            </div>
+          )}
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm text-zinc-200 font-medium leading-snug flex-1">{task.title}</p>
             <ActionMenu
@@ -411,6 +421,7 @@ export default function Projects() {
                           key={task.id}
                           task={task}
                           index={index}
+                          project={selectedProject === 'all' ? projects.find(p => p.id === task.project_id) : null}
                           onEdit={(t) => setTaskModal(t)}
                           onDelete={deleteTask}
                         />

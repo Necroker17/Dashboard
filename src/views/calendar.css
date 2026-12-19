@@ -18,8 +18,7 @@
   background:
     radial-gradient(120% 60% at 0% 0%, rgb(124 58 237 / 0.07), transparent 60%),
     radial-gradient(90% 50% at 100% 100%, rgb(14 165 233 / 0.05), transparent 60%),
-    rgb(17 17 20 / 0.82);
-  backdrop-filter: blur(12px);
+    rgb(17 17 20 / 0.9);
   box-shadow:
     0 1px 0 rgb(255 255 255 / 0.04) inset,
     0 30px 60px -30px rgb(0 0 0 / 0.7);

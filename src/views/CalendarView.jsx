@@ -219,7 +219,7 @@ function Upcoming({ events, onOpen, onNew }) {
         <Sparkles size={64} className="absolute -right-3 -bottom-3 text-white/5" />
       </div>
 
-      <div className="flex-1 min-w-0 xl:min-h-0 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur flex flex-col">
+      <div className="flex-1 min-w-0 xl:min-h-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 flex flex-col">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <h3 className="text-sm font-semibold text-zinc-200 flex items-center gap-2"><CalendarDays size={15} className="text-violet-400" /> Próximos 14 días</h3>
           <span className="text-xs text-zinc-500 tabular-nums">{upcoming.length}</span>

@@ -77,7 +77,7 @@ export default function Layout({ children }) {
       />
 
       <div className="relative flex-1 flex flex-col overflow-hidden min-w-0">
-        <header className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-zinc-800/80 bg-zinc-950/70 backdrop-blur-md flex-shrink-0">
+        <header className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-zinc-800/80 bg-zinc-950/85 flex-shrink-0">
           {/* En móvil abre el menú deslizante; en escritorio lo estrecha. */}
           <button
             onClick={() => setMobileNavOpen(true)}
