@@ -114,6 +114,10 @@
   width: 50vmax; height: 50vmax;
   animation: drift-c 38s ease-in-out infinite alternate;
 }
+/* Detrás de un modal (fondo oscuro encima) o con la ventana sin foco no se
+   ve, pero seguía costando: se congela en su sitio, sin saltos. */
+html.app-idle .aurora span,
+body:has([data-overlay]) .aurora span { animation-play-state: paused; }
 @keyframes drift-a { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
 @keyframes drift-b { to { transform: translate(-16vmax, -10vmax) scale(0.9); } }
 @keyframes drift-c { to { transform: translate(-20vmax, 8vmax) scale(1.25); } }

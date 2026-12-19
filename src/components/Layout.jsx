@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import CommandMenu from './CommandMenu'
 import AIAssistant from './AIAssistant'
 import FocusPill from './FocusPill'
+import UpdateNotice from './UpdateNotice'
 import { Menu, Bot, Search } from 'lucide-react'
 
 export default function Layout({ children }) {
@@ -26,6 +27,23 @@ export default function Layout({ children }) {
     document.body.style.overflow = lock ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
   }, [mobileNavOpen, aiOpen])
+
+  // El fondo animado se detiene cuando la ventana no tiene el foco (por
+  // ejemplo, mientras miras un video en otra pantalla): así no compite por la
+  // tarjeta gráfica con lo que estás viendo.
+  useEffect(() => {
+    const root = document.documentElement
+    const on = () => root.classList.remove('app-idle')
+    const off = () => root.classList.add('app-idle')
+    if (!document.hasFocus()) off()
+    window.addEventListener('focus', on)
+    window.addEventListener('blur', off)
+    return () => {
+      window.removeEventListener('focus', on)
+      window.removeEventListener('blur', off)
+      root.classList.remove('app-idle')
+    }
+  }, [])
 
   useEffect(() => {
     const handler = (e) => {
@@ -64,6 +82,7 @@ export default function Layout({ children }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            data-overlay
             className="fixed inset-0 z-40 bg-black/70 md:hidden"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
@@ -141,6 +160,7 @@ export default function Layout({ children }) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  data-overlay
                   className="fixed inset-0 z-30 bg-black/50 hidden md:block"
                   onClick={() => setAiOpen(false)}
                 />
@@ -159,6 +179,7 @@ export default function Layout({ children }) {
           </AnimatePresence>
         </main>
         <FocusPill />
+        <UpdateNotice />
       </div>
 
       {cmdOpen && <CommandMenu onClose={() => setCmdOpen(false)} />}
