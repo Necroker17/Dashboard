@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import {
   LayoutDashboard, Kanban, CheckSquare, Calendar, Target,
   GanttChart, BarChart3, Network, ListFilter, Map, Settings,
-  LogOut, Zap, ChevronDown, X, Layers
+  LogOut, Zap, ChevronDown, X, Layers, Timer
 } from 'lucide-react'
 import { useState } from 'react'
 import { format } from 'date-fns'
@@ -15,6 +15,7 @@ const navItems = [
   { label: 'Áreas', path: '/areas', icon: Layers },
   { label: 'Proyectos', path: '/projects', icon: Kanban },
   { label: 'Tareas', path: '/tasks', icon: CheckSquare },
+  { label: 'Enfoque', path: '/focus', icon: Timer },
   { label: 'Lista', path: '/list', icon: ListFilter },
   { label: 'Calendario', path: '/calendar', icon: Calendar },
   { label: 'Metas', path: '/goals', icon: Target },

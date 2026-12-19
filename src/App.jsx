@@ -14,6 +14,8 @@ import Goals from './views/Goals'
 import ListView from './views/ListView'
 import Areas from './views/Areas'
 import Settings from './views/Settings'
+import Focus from './views/Focus'
+import { FocusProvider } from './context/FocusContext'
 
 // Las vistas pesadas (d3-force, Recharts, react-big-calendar) se cargan solo
 // cuando se visitan: antes se descargaban todas antes de pintar el login.
@@ -60,6 +62,7 @@ function AppRoutes() {
   if (!user) return <Auth />
 
   return (
+    <FocusProvider>
     <Layout>
       {loadError && (
         <div className="mx-4 sm:mx-6 mt-4 text-sm text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
@@ -72,6 +75,7 @@ function AppRoutes() {
           <Route path="/areas" element={<Areas />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/tasks" element={<Tasks />} />
+          <Route path="/focus" element={<Focus />} />
           <Route path="/calendar" element={<CalendarView />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/timeline" element={<Timeline />} />
@@ -86,6 +90,7 @@ function AppRoutes() {
         </Routes>
       </Suspense>
     </Layout>
+    </FocusProvider>
   )
 }
 

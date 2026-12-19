@@ -4,6 +4,7 @@ import { AnimatePresence, m } from 'framer-motion'
 import Sidebar from './Sidebar'
 import CommandMenu from './CommandMenu'
 import AIAssistant from './AIAssistant'
+import FocusPill from './FocusPill'
 import { Menu, Bot, Search } from 'lucide-react'
 
 export default function Layout({ children }) {
@@ -157,6 +158,7 @@ export default function Layout({ children }) {
             )}
           </AnimatePresence>
         </main>
+        <FocusPill />
       </div>
 
       {cmdOpen && <CommandMenu onClose={() => setCmdOpen(false)} />}

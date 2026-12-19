@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDashboard } from '../context/DashboardContext'
-import { Search, LayoutDashboard, Kanban, CheckSquare, Calendar, Target, GanttChart, Map, Network, BarChart3, ListFilter, Settings, Layers } from 'lucide-react'
+import { Search, LayoutDashboard, Kanban, CheckSquare, Calendar, Target, GanttChart, Map, Network, BarChart3, ListFilter, Settings, Layers, Timer } from 'lucide-react'
 
 const routes = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, keywords: 'inicio home' },
   { label: 'Áreas', path: '/areas', icon: Layers, keywords: 'areas frentes grupos' },
   { label: 'Proyectos', path: '/projects', icon: Kanban, keywords: 'kanban board' },
   { label: 'Tareas', path: '/tasks', icon: CheckSquare, keywords: 'tasks todo' },
+  { label: 'Enfoque', path: '/focus', icon: Timer, keywords: 'pomodoro foco temporizador timer bloques' },
   { label: 'Lista', path: '/list', icon: ListFilter, keywords: 'list agrupación' },
   { label: 'Calendario', path: '/calendar', icon: Calendar, keywords: 'calendar events' },
   { label: 'Metas', path: '/goals', icon: Target, keywords: 'goals objectives' },
