@@ -64,7 +64,7 @@ export default function Layout({ children }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 bg-black/70 md:hidden"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
@@ -141,7 +141,7 @@ export default function Layout({ children }) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:block"
+                  className="fixed inset-0 z-30 bg-black/50 hidden md:block"
                   onClick={() => setAiOpen(false)}
                 />
                 <m.div
