@@ -5,11 +5,12 @@ import { useDashboard } from '../context/DashboardContext'
 import Modal from '../components/Modal'
 import { useSearchParams } from 'react-router-dom'
 import {
-  Plus, MoreHorizontal, Pencil, Trash2, Clock,
+  Plus, Pencil, Trash2, Clock,
   X, Check, Kanban
 } from 'lucide-react'
 import AIQuickFill from '../components/AIQuickFill'
 import ProjectForm from '../components/ProjectForm'
+import ActionMenu from '../components/ActionMenu'
 import { UNASSIGNED, isUnassigned } from '../lib/areas'
 
 const COLUMNS = [
@@ -25,7 +26,6 @@ const PRIORITY_COLORS = { urgent: '#ef4444', high: '#f97316', medium: '#eab308',
 const PRIORITY_LABELS = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' }
 
 function TaskCard({ task, index, onEdit, onDelete }) {
-  const [menuOpen, setMenuOpen] = useState(false)
   return (
     <Draggable draggableId={task.id} index={index}>
       {(provided, snapshot) => (
@@ -37,24 +37,14 @@ function TaskCard({ task, index, onEdit, onDelete }) {
         >
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm text-zinc-200 font-medium leading-snug flex-1">{task.title}</p>
-            <div className="relative flex-shrink-0">
-              <button
-                onClick={(e) => { e.stopPropagation(); setMenuOpen(o => !o) }}
-                className="text-zinc-600 hover:text-zinc-300 p-0.5 rounded"
-              >
-                <MoreHorizontal size={14} />
-              </button>
-              {menuOpen && (
-                <div className="absolute right-0 top-6 z-10 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl py-1 w-32">
-                  <button onClick={() => { onEdit(task); setMenuOpen(false) }} className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-700 flex items-center gap-2">
-                    <Pencil size={13} /> Editar
-                  </button>
-                  <button onClick={() => { onDelete(task.id); setMenuOpen(false) }} className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-zinc-700 flex items-center gap-2">
-                    <Trash2 size={13} /> Eliminar
-                  </button>
-                </div>
-              )}
-            </div>
+            <ActionMenu
+              label="Opciones de la tarea"
+              className="flex-shrink-0 text-zinc-600 hover:text-zinc-300"
+              items={[
+                { label: 'Editar', icon: Pencil, onClick: () => onEdit(task) },
+                { label: 'Eliminar', icon: Trash2, danger: true, onClick: () => onDelete(task.id) },
+              ]}
+            />
           </div>
           {task.description && <p className="text-xs text-zinc-500 mt-1 line-clamp-2">{task.description}</p>}
           <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -158,52 +148,26 @@ function TaskForm({ task, projects, projectId, onSave, onClose }) {
 }
 
 function ProjectTab({ project, active, count, onSelect, onEdit, onDelete }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const close = () => setMenuOpen(false)
-    window.addEventListener('click', close)
-    return () => window.removeEventListener('click', close)
-  }, [menuOpen])
-
   return (
-    <div className="relative flex-shrink-0">
-      <div
-        className={`flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
-          active ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30' : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
-        }`}
-      >
-        <button onClick={onSelect} className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: project.color || '#7c3aed' }} />
-          {project.name}
-          <span className="text-xs opacity-60">({count})</span>
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); setMenuOpen(o => !o) }}
-          className="opacity-50 hover:opacity-100 p-0.5 rounded transition-opacity"
-          title="Opciones del proyecto"
-        >
-          <MoreHorizontal size={13} />
-        </button>
-      </div>
-
-      {menuOpen && (
-        <div className="absolute right-0 top-9 z-20 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl py-1 w-36">
-          <button
-            onClick={(e) => { e.stopPropagation(); onEdit(); setMenuOpen(false) }}
-            className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-700 flex items-center gap-2"
-          >
-            <Pencil size={13} /> Editar
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onDelete(); setMenuOpen(false) }}
-            className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-zinc-700 flex items-center gap-2"
-          >
-            <Trash2 size={13} /> Eliminar
-          </button>
-        </div>
-      )}
+    <div
+      className={`flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
+        active ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30' : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+      }`}
+    >
+      <button onClick={onSelect} className="flex items-center gap-1.5">
+        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: project.color || '#7c3aed' }} />
+        {project.name}
+        <span className="text-xs opacity-60">({count})</span>
+      </button>
+      <ActionMenu
+        label={`Opciones de ${project.name}`}
+        size={13}
+        className="opacity-60 hover:opacity-100"
+        items={[
+          { label: 'Editar proyecto', icon: Pencil, onClick: onEdit },
+          { label: 'Eliminar', icon: Trash2, danger: true, onClick: onDelete },
+        ]}
+      />
     </div>
   )
 }
@@ -354,7 +318,7 @@ export default function Projects() {
 
       {/* Filtro por área */}
       {areas.length > 0 && (
-        <div className="flex gap-1.5 px-4 sm:px-6 pt-3 overflow-x-auto flex-shrink-0">
+        <div className="flex gap-1.5 px-4 sm:px-6 pt-3 overflow-x-auto overflow-y-hidden flex-shrink-0">
           {[{ id: 'all', name: 'Todas las áreas', color: '#a1a1aa' }, ...areas, UNASSIGNED].map(a => {
             const active = selectedArea === a.id
             return (
@@ -381,7 +345,7 @@ export default function Projects() {
       )}
 
       {/* Project tabs */}
-      <div className="flex gap-1.5 px-4 sm:px-6 py-3 border-b border-zinc-800 overflow-x-auto flex-shrink-0">
+      <div className="flex gap-1.5 px-4 sm:px-6 py-3 border-b border-zinc-800 overflow-x-auto overflow-y-hidden flex-shrink-0">
         <button
           onClick={() => setSelectedProject('all')}
           className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
